@@ -14,7 +14,14 @@ const log = {
 };
 
 const TRUSTPAY_BACKEND_URL = "https://trustpay-backend-1orv.onrender.com";
+// Must equal the TrustPay username of the merchant account that owns TRUSTPAY_MERCHANT_KEY.
 const STORE_NAME = "TechStore";
+const TRUSTPAY_MERCHANT_KEY = process.env.TRUSTPAY_MERCHANT_KEY;
+if (!TRUSTPAY_MERCHANT_KEY) {
+  console.error("[ERROR] TRUSTPAY_MERCHANT_KEY is not set");
+  process.exit(1);
+}
+const WEBHOOK_MAX_AGE_SECONDS = 300;
 const ALLOWED_ORIGINS = [
   "https://trustpay-integration-example.vercel.app"
 ];
@@ -37,8 +44,9 @@ const generateSignature = (payload, secret) => {
   return crypto.createHmac("sha256", secret).update(serialized).digest("hex");
 };
 
-const verifySignature = (payload, signature, secret) => {
-  const expectedSignature = generateSignature(payload, secret);
+// TrustPay signs `${timestamp}.${rawBody}`, so an old webhook can't be replayed with a fresh timestamp.
+const verifySignature = (timestamp, payload, signature, secret) => {
+  const expectedSignature = generateSignature(`${timestamp}.${payload}`, secret);
   const provided = Buffer.from(String(signature));
   const expected = Buffer.from(String(expectedSignature));
   if (provided.length !== expected.length) return false;
@@ -170,11 +178,10 @@ app.post("/api/payments/submit-code", async (req, res) => {
   try {
     const response = await fetch(`${TRUSTPAY_BACKEND_URL}/api/v1/payments/submit-code`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "X-Merchant-Key": TRUSTPAY_MERCHANT_KEY },
       body: JSON.stringify({
         code: normalizedCode,
         amount,
-        storeName: STORE_NAME,
         webhookUrl,
         webhookSecret,
       }),
@@ -210,6 +217,7 @@ app.get("/health", (req, res) => {
 app.post("/webhook/:correlationId", (req, res) => {
   const { correlationId } = req.params;
   const signature = pickHeader(req.headers["x-webhook-signature"]);
+  const timestamp = pickHeader(req.headers["x-webhook-timestamp"]);
   const normalizedStatus = normalizeStatus(req.body?.status);
 
   log.info(`[webhook] Received POST /${correlationId}`);
@@ -220,14 +228,18 @@ app.post("/webhook/:correlationId", (req, res) => {
     log.error("[webhook] REJECTED: Unknown or expired correlationId");
     return res.status(404).json({ error: "Unknown payment" });
   }
-  if (!signature) {
-    log.error("[webhook] REJECTED: Missing signature");
+  if (!signature || !timestamp) {
+    log.error("[webhook] REJECTED: Missing signature or timestamp");
     return res.status(401).json({ error: "Missing webhook signature" });
+  }
+  if (!/^\d+$/.test(timestamp) || Math.abs(Date.now() / 1000 - Number(timestamp)) > WEBHOOK_MAX_AGE_SECONDS) {
+    log.error("[webhook] REJECTED: Stale timestamp");
+    return res.status(401).json({ error: "Stale webhook" });
   }
 
   try {
     // Must be the exact bytes TrustPay signed, not a re-serialized req.body.
-    if (!req.rawBody || !verifySignature(req.rawBody, signature, pending.webhookSecret)) {
+    if (!req.rawBody || !verifySignature(timestamp, req.rawBody, signature, pending.webhookSecret)) {
       log.error("[webhook] REJECTED: Invalid signature");
       return res.status(401).json({ error: "Invalid webhook signature" });
     }
