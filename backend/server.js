@@ -152,13 +152,15 @@ setInterval(() => {
 
 // #### Submit payment code (TrustPay) ####
 app.post("/api/payments/submit-code", async (req, res) => {
-  const { code, amount } = req.body ?? {};
+  const { code, amount: rawAmount } = req.body ?? {};
   const normalizedCode = typeof code === "string" ? code.replace(/\D/g, "").trim() : "";
 
   if (!/^\d{6}$/.test(normalizedCode))
     return res.status(400).json({ message: "Enter a valid 6-digit code" });
-  if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0)
+  if (typeof rawAmount !== "number" || !Number.isFinite(rawAmount) || rawAmount <= 0)
     return res.status(400).json({ message: "Enter a valid payment amount" });
+  // TrustPay rejects amounts with more than 2 decimal places, and JS sums like 129.99 + 89.99 give 219.98000000000002.
+  const amount = Math.round(rawAmount * 100) / 100;
   // Check for duplicate payment attempt (same code + amount + store within 5 seconds)
   const paymentKey = `${normalizedCode}|${amount}|${STORE_NAME}`;
   const lastAttempt = submittedPayments.get(paymentKey);

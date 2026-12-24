@@ -11,7 +11,6 @@ export type FinalPaymentStatus = Exclude<PaymentStatus, "PENDING">;
 export type SubmitCodeRequest = {
   code: string;
   amount: number;
-  storeName: string;
 };
 
 export type SubmitCodeResponse = {
