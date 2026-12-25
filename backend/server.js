@@ -13,7 +13,7 @@ const log = {
   error: (...args) => console.error("[ERROR]", ...args),
 };
 
-const TRUSTPAY_BACKEND_URL = "http://trustpay-backend.tymot.dev";
+const TRUSTPAY_BACKEND_URL = "https://trustpay-backend.tymot.dev";
 // Must equal the TrustPay username of the merchant account that owns TRUSTPAY_MERCHANT_KEY.
 const STORE_NAME = "TechStore";
 const TRUSTPAY_MERCHANT_KEY = process.env.TRUSTPAY_MERCHANT_KEY;
@@ -23,7 +23,7 @@ if (!TRUSTPAY_MERCHANT_KEY) {
 }
 const WEBHOOK_MAX_AGE_SECONDS = 300;
 const ALLOWED_ORIGINS = [
-  "http://trustpay-backend.tymot.dev"
+  "https://trustpay-integration-example.tymot.dev"
 ];
 const FINAL_STATUSES = new Set(["CONFIRMED", "REJECTED", "EXPIRED"]);
 const FINALIZED_PAYMENT_TTL_MS = 30 * 60 * 1000;
