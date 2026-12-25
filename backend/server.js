@@ -13,7 +13,7 @@ const log = {
   error: (...args) => console.error("[ERROR]", ...args),
 };
 
-const TRUSTPAY_BACKEND_URL = "https://trustpay-backend-1orv.onrender.com";
+const TRUSTPAY_BACKEND_URL = "http://trustpay-backend.tymot.dev";
 // Must equal the TrustPay username of the merchant account that owns TRUSTPAY_MERCHANT_KEY.
 const STORE_NAME = "TechStore";
 const TRUSTPAY_MERCHANT_KEY = process.env.TRUSTPAY_MERCHANT_KEY;

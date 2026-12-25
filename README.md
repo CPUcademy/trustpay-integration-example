@@ -20,7 +20,7 @@ If you rename the merchant account, update `STORE_NAME` in `backend/server.js` t
 
 ## 2. Submit the code (store backend -> TrustPay)
 
-`POST https://trustpay-backend-1orv.onrender.com/api/v1/payments/submit-code`
+`POST http://trustpay-backend.tymot.dev/api/v1/payments/submit-code`
 
 Header:
 - `X-Merchant-Key: <merchant key>` (required). The payment goes to the account that owns this key.
