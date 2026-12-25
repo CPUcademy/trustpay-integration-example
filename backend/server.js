@@ -23,7 +23,7 @@ if (!TRUSTPAY_MERCHANT_KEY) {
 }
 const WEBHOOK_MAX_AGE_SECONDS = 300;
 const ALLOWED_ORIGINS = [
-  "https://trustpay-integration-example.vercel.app"
+  "http://trustpay-backend.tymot.dev"
 ];
 const FINAL_STATUSES = new Set(["CONFIRMED", "REJECTED", "EXPIRED"]);
 const FINALIZED_PAYMENT_TTL_MS = 30 * 60 * 1000;
